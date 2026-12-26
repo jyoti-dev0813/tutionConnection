@@ -24,8 +24,17 @@ const app = createApp();
 const server = createServer(app);
 attachSockets(server);
 
+const port = Number(process.env.PORT);
+if (!Number.isInteger(port) || port <= 0) {
+  throw new Error("PORT must be set so TuitionConnect can accept traffic on Netlify.");
+}
+server.listen(port);
+
 onShutdown(async ({ drained }) => {
   await drained;
+  await new Promise<void>((resolve, reject) => {
+    server.close((error) => (error ? reject(error) : resolve()));
+  });
   await pool.end();
 });
 

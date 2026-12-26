@@ -2,8 +2,9 @@ import { getConnectionString } from "@netlify/database";
 import { config as loadEnv } from "dotenv";
 import { resolve } from "node:path";
 import { z } from "zod";
+import { isNetlifyRuntime } from "../utils/netlify-runtime.js";
 
-if (!process.env.NETLIFY) {
+if (!isNetlifyRuntime()) {
   loadEnv({ path: resolve(process.cwd(), "../.env") });
   loadEnv();
 }
@@ -21,10 +22,10 @@ if (!process.env.DATABASE_URL) {
 if (!process.env.CLIENT_ORIGIN && process.env.URL) {
   process.env.CLIENT_ORIGIN = process.env.URL;
 }
-if (process.env.NETLIFY && !process.env.COOKIE_SECURE) {
+if (isNetlifyRuntime() && !process.env.COOKIE_SECURE) {
   process.env.COOKIE_SECURE = "true";
 }
-if (process.env.NETLIFY) {
+if (isNetlifyRuntime()) {
   process.env.NODE_ENV = "production";
 }
 

@@ -6,6 +6,7 @@ const connectionString =
 
 const hostedDatabase = Boolean(
   process.env.NETLIFY ||
+    process.env.NETLIFY_DB_URL ||
     connectionString.includes("sslmode=require") ||
     connectionString.includes("neon.tech"),
 );

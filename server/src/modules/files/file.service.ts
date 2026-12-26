@@ -9,6 +9,7 @@ import multer from "multer";
 import { env } from "../../config/env.js";
 import { query } from "../../database/pool.js";
 import { AppError } from "../../utils/http.js";
+import { isNetlifyRuntime } from "../../utils/netlify-runtime.js";
 
 const ALLOWED_MIME = new Set([
   "image/jpeg",
@@ -22,7 +23,7 @@ const ALLOWED_MIME = new Set([
 const MAX_BYTES = 5 * 1024 * 1024;
 
 function useBlobStorage(): boolean {
-  return Boolean(process.env.NETLIFY || process.env.NETLIFY_BLOBS_CONTEXT);
+  return isNetlifyRuntime();
 }
 
 function uploadStore() {
