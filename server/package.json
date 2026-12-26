@@ -14,6 +14,9 @@
     "bootstrap:admin": "tsx src/database/bootstrap-admin.ts"
   },
   "dependencies": {
+    "@netlify/blobs": "^10.7.13",
+    "@netlify/database": "^0.6.1",
+    "@netlify/server": "^0.1.6",
     "bcrypt": "^6.0.0",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",

@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import express from "express";
@@ -12,9 +13,12 @@ import { globalRateLimit } from "./middleware/rate-limit.js";
 import { apiRouter } from "./routes/index.js";
 
 function clientDistDir(): string | null {
+  const moduleDir = dirname(fileURLToPath(import.meta.url));
   const candidates = [
     resolve(process.cwd(), "../client/dist"),
     resolve(process.cwd(), "client/dist"),
+    resolve(moduleDir, "../../client/dist"),
+    resolve(moduleDir, "../../../client/dist"),
   ];
   return candidates.find((dir) => existsSync(resolve(dir, "index.html"))) ?? null;
 }

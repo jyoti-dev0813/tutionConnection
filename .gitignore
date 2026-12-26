@@ -40,3 +40,6 @@ server/uploads/
 
 # Test
 .nyc_output/
+
+# Netlify
+.netlify/

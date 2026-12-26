@@ -1,13 +1,17 @@
+import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { pool } from "./pool.js";
 
-const migrationsDir = [
-  resolve(process.cwd(), "../database/migrations"),
-  resolve(process.cwd(), "database/migrations"),
-  resolve(dirname(fileURLToPath(import.meta.url)), "../../../database/migrations"),
-].find((candidate) => candidate.includes("database")) ?? resolve(process.cwd(), "../database/migrations");
+const moduleDir = dirname(fileURLToPath(import.meta.url));
+const migrationsDir =
+  [
+    resolve(process.cwd(), "../database/migrations"),
+    resolve(process.cwd(), "database/migrations"),
+    resolve(moduleDir, "../../../database/migrations"),
+    resolve(moduleDir, "../../../../database/migrations"),
+  ].find((candidate) => existsSync(candidate)) ?? resolve(process.cwd(), "../database/migrations");
 
 export async function runMigrations(): Promise<string[]> {
   await pool.query(`

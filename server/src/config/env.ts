@@ -5,6 +5,19 @@ import { z } from "zod";
 loadEnv({ path: resolve(process.cwd(), "../.env") });
 loadEnv();
 
+if (!process.env.DATABASE_URL && process.env.NETLIFY_DB_URL) {
+  process.env.DATABASE_URL = process.env.NETLIFY_DB_URL;
+}
+if (!process.env.CLIENT_ORIGIN && process.env.URL) {
+  process.env.CLIENT_ORIGIN = process.env.URL;
+}
+if (process.env.NETLIFY && !process.env.COOKIE_SECURE) {
+  process.env.COOKIE_SECURE = "true";
+}
+if (process.env.NETLIFY) {
+  process.env.NODE_ENV = "production";
+}
+
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().positive().default(4100),

@@ -4,10 +4,17 @@ import { env, isTest } from "../config/env.js";
 const connectionString =
   isTest && env.TEST_DATABASE_URL ? env.TEST_DATABASE_URL : env.DATABASE_URL;
 
+const hostedDatabase = Boolean(
+  process.env.NETLIFY ||
+    connectionString.includes("sslmode=require") ||
+    connectionString.includes("neon.tech"),
+);
+
 export const pool = new pg.Pool({
   connectionString,
   max: 10,
   idleTimeoutMillis: 30_000,
+  ssl: hostedDatabase ? { rejectUnauthorized: false } : undefined,
 });
 
 export async function query<T extends pg.QueryResultRow>(

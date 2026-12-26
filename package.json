@@ -24,6 +24,13 @@
   "engines": {
     "node": ">=20"
   },
+  "dependencies": {
+    "@netlify/database": "^0.6.1"
+  },
+  "allowScripts": {
+    "bcrypt": true,
+    "esbuild": true
+  },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
     "concurrently": "^10.1.0"

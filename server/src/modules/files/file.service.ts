@@ -1,8 +1,10 @@
-import { mkdir } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { createReadStream } from "node:fs";
+import { Readable } from "node:stream";
 import { extname, resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 import type { Request } from "express";
+import { getStore } from "@netlify/blobs";
 import multer from "multer";
 import { env } from "../../config/env.js";
 import { query } from "../../database/pool.js";
@@ -19,6 +21,14 @@ const ALLOWED_MIME = new Set([
 
 const MAX_BYTES = 5 * 1024 * 1024;
 
+function useBlobStorage(): boolean {
+  return Boolean(process.env.NETLIFY || process.env.NETLIFY_BLOBS_CONTEXT);
+}
+
+function uploadStore() {
+  return getStore("tuitionconnect-uploads");
+}
+
 export async function ensureUploadDir(): Promise<string> {
   const dir = resolve(process.cwd(), env.UPLOAD_DIR.startsWith(".") ? `../${env.UPLOAD_DIR}` : env.UPLOAD_DIR);
   await mkdir(dir, { recursive: true });
@@ -26,18 +36,20 @@ export async function ensureUploadDir(): Promise<string> {
 }
 
 export const uploadMiddleware = multer({
-  storage: multer.diskStorage({
-    destination: async (_req, _file, cb) => {
-      try {
-        cb(null, await ensureUploadDir());
-      } catch (error) {
-        cb(error as Error, "");
-      }
-    },
-    filename: (_req, file, cb) => {
-      cb(null, `${randomUUID()}${extname(file.originalname).toLowerCase()}`);
-    },
-  }),
+  storage: useBlobStorage()
+    ? multer.memoryStorage()
+    : multer.diskStorage({
+        destination: async (_req, _file, cb) => {
+          try {
+            cb(null, await ensureUploadDir());
+          } catch (error) {
+            cb(error as Error, "");
+          }
+        },
+        filename: (_req, file, cb) => {
+          cb(null, `${randomUUID()}${extname(file.originalname).toLowerCase()}`);
+        },
+      }),
   limits: { fileSize: MAX_BYTES },
   fileFilter: (_req, file, cb) => {
     if (!ALLOWED_MIME.has(file.mimetype)) {
@@ -53,11 +65,20 @@ export async function saveUploadedFile(req: Request, purpose: string) {
     throw new AppError(400, "FILE_REQUIRED", "Please choose a file to upload.");
   }
 
+  const storedName = req.file.filename || `${randomUUID()}${extname(req.file.originalname).toLowerCase()}`;
+  if (useBlobStorage()) {
+    const bytes = req.file.buffer ?? (req.file.path ? await readFile(req.file.path) : null);
+    if (!bytes) {
+      throw new AppError(400, "FILE_REQUIRED", "Please choose a file to upload.");
+    }
+    await uploadStore().set(storedName, Uint8Array.from(bytes).buffer);
+  }
+
   const result = await query<{ id: string }>(
     `INSERT INTO uploaded_files (owner_user_id, purpose, original_name, stored_name, mime_type, size_bytes)
      VALUES ($1, $2, $3, $4, $5, $6)
      RETURNING id`,
-    [req.authUser.id, purpose, req.file.originalname, req.file.filename, req.file.mimetype, req.file.size],
+    [req.authUser.id, purpose, req.file.originalname, storedName, req.file.mimetype, req.file.size],
   );
 
   return { id: result.rows[0]!.id, originalName: req.file.originalname };
@@ -128,6 +149,14 @@ export async function getAuthorizedFile(fileId: string, userId: string, role: st
 }
 
 export async function streamStoredFile(storedName: string) {
+  if (useBlobStorage()) {
+    const data = await uploadStore().get(storedName, { type: "arrayBuffer" });
+    if (!data) {
+      throw new AppError(404, "NOT_FOUND", "File not found.");
+    }
+    return Readable.from(Buffer.from(data));
+  }
+
   const dir = await ensureUploadDir();
   return createReadStream(resolve(dir, storedName));
 }
