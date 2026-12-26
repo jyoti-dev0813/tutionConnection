@@ -1,10 +1,10 @@
 import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
+import { currentModuleDir, currentModuleFile } from "../utils/module-dir.js";
 import { pool } from "./pool.js";
 
-const moduleDir = dirname(fileURLToPath(import.meta.url));
+const moduleDir = currentModuleDir();
 const migrationsDir =
   [
     resolve(moduleDir, "../../../database/migrations"),
@@ -14,6 +14,7 @@ const migrationsDir =
     resolve(moduleDir, "database/migrations"),
     resolve(process.cwd(), "../database/migrations"),
     resolve(process.cwd(), "database/migrations"),
+    resolve(process.cwd(), "../../database/migrations"),
   ].find((candidate) => existsSync(candidate)) ?? resolve(moduleDir, "../../../database/migrations");
 
 export async function runMigrations(): Promise<string[]> {
@@ -57,7 +58,7 @@ export async function runMigrations(): Promise<string[]> {
   return applied;
 }
 
-const isDirectRun = process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1]);
+const isDirectRun = Boolean(process.argv[1] && currentModuleFile() === resolve(process.argv[1]));
 
 if (isDirectRun) {
   runMigrations()

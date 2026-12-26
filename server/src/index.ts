@@ -1,6 +1,5 @@
 import { createServer } from "node:http";
 import { resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import { createApp } from "./app.js";
 import { env } from "./config/env.js";
 import { bootstrapAdmin } from "./database/bootstrap-admin.js";
@@ -9,6 +8,7 @@ import { checkDatabaseConnection } from "./database/pool.js";
 import { seedFoundation } from "./database/seed.js";
 import { attachSockets } from "./sockets/index.js";
 import { startScheduler } from "./jobs/scheduler.js";
+import { currentModuleFile } from "./utils/module-dir.js";
 
 export async function startTuitionConnect() {
   if (process.env.NETLIFY || process.env.RUN_MIGRATIONS_ON_START === "true") {
@@ -35,7 +35,7 @@ export async function startTuitionConnect() {
   return server;
 }
 
-const isDirectRun = process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1]);
+const isDirectRun = Boolean(process.argv[1] && currentModuleFile() === resolve(process.argv[1]));
 
 if (isDirectRun) {
   startTuitionConnect().catch((error) => {

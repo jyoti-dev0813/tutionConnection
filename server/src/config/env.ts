@@ -3,8 +3,10 @@ import { config as loadEnv } from "dotenv";
 import { resolve } from "node:path";
 import { z } from "zod";
 
-loadEnv({ path: resolve(process.cwd(), "../.env") });
-loadEnv();
+if (!process.env.NETLIFY) {
+  loadEnv({ path: resolve(process.cwd(), "../.env") });
+  loadEnv();
+}
 
 if (!process.env.DATABASE_URL && process.env.NETLIFY_DB_URL) {
   process.env.DATABASE_URL = process.env.NETLIFY_DB_URL;
