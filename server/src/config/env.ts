@@ -1,3 +1,4 @@
+import { getConnectionString } from "@netlify/database";
 import { config as loadEnv } from "dotenv";
 import { resolve } from "node:path";
 import { z } from "zod";
@@ -7,6 +8,13 @@ loadEnv();
 
 if (!process.env.DATABASE_URL && process.env.NETLIFY_DB_URL) {
   process.env.DATABASE_URL = process.env.NETLIFY_DB_URL;
+}
+if (!process.env.DATABASE_URL) {
+  try {
+    process.env.DATABASE_URL = getConnectionString();
+  } catch {
+    // Local development still uses DATABASE_URL from the environment file.
+  }
 }
 if (!process.env.CLIENT_ORIGIN && process.env.URL) {
   process.env.CLIENT_ORIGIN = process.env.URL;

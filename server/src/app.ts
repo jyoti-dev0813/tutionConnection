@@ -15,10 +15,12 @@ import { apiRouter } from "./routes/index.js";
 function clientDistDir(): string | null {
   const moduleDir = dirname(fileURLToPath(import.meta.url));
   const candidates = [
-    resolve(process.cwd(), "../client/dist"),
-    resolve(process.cwd(), "client/dist"),
     resolve(moduleDir, "../../client/dist"),
     resolve(moduleDir, "../../../client/dist"),
+    resolve(moduleDir, "../client/dist"),
+    resolve(moduleDir, "client/dist"),
+    resolve(process.cwd(), "../client/dist"),
+    resolve(process.cwd(), "client/dist"),
   ];
   return candidates.find((dir) => existsSync(resolve(dir, "index.html"))) ?? null;
 }

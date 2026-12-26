@@ -7,11 +7,14 @@ import { pool } from "./pool.js";
 const moduleDir = dirname(fileURLToPath(import.meta.url));
 const migrationsDir =
   [
-    resolve(process.cwd(), "../database/migrations"),
-    resolve(process.cwd(), "database/migrations"),
     resolve(moduleDir, "../../../database/migrations"),
     resolve(moduleDir, "../../../../database/migrations"),
-  ].find((candidate) => existsSync(candidate)) ?? resolve(process.cwd(), "../database/migrations");
+    resolve(moduleDir, "../../database/migrations"),
+    resolve(moduleDir, "../database/migrations"),
+    resolve(moduleDir, "database/migrations"),
+    resolve(process.cwd(), "../database/migrations"),
+    resolve(process.cwd(), "database/migrations"),
+  ].find((candidate) => existsSync(candidate)) ?? resolve(moduleDir, "../../../database/migrations");
 
 export async function runMigrations(): Promise<string[]> {
   await pool.query(`
