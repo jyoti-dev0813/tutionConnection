@@ -1,0 +1,65 @@
+import { readdir, readFile } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { pool } from "./pool.js";
+
+const migrationsDir = [
+  resolve(process.cwd(), "../database/migrations"),
+  resolve(process.cwd(), "database/migrations"),
+  resolve(dirname(fileURLToPath(import.meta.url)), "../../../database/migrations"),
+].find((candidate) => candidate.includes("database")) ?? resolve(process.cwd(), "../database/migrations");
+
+export async function runMigrations(): Promise<string[]> {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS schema_migrations (
+      id TEXT PRIMARY KEY,
+      applied_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )
+  `);
+
+  const files = (await readdir(migrationsDir)).filter((file) => file.endsWith(".sql")).sort();
+  const applied: string[] = [];
+
+  for (const file of files) {
+    const already = await pool.query(`SELECT 1 FROM schema_migrations WHERE id = $1`, [file]);
+    if (already.rowCount) {
+      continue;
+    }
+
+    const sql = await readFile(resolve(migrationsDir, file), "utf8");
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      await client.query(sql);
+      await client.query(`INSERT INTO schema_migrations (id) VALUES ($1) ON CONFLICT (id) DO NOTHING`, [file]);
+      await client.query("COMMIT");
+      applied.push(file);
+      console.log(`Applied migration ${file}`);
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  if (applied.length === 0) {
+    console.log("No pending migrations.");
+  }
+
+  return applied;
+}
+
+const isDirectRun = process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1]);
+
+if (isDirectRun) {
+  runMigrations()
+    .then(async () => {
+      await pool.end();
+    })
+    .catch(async (error) => {
+      console.error(error);
+      await pool.end();
+      process.exit(1);
+    });
+}
